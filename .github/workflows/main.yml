@@ -34,6 +34,15 @@ jobs:
           }
           EOF
           fi
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/holo_blue_dark"/>
+              <foreground android:drawable="@android:drawable/ic_dialog_info"/>
+          </adaptive-icon>
+          EOF
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           gradle assembleDebug
 
       - name: Upload APK
