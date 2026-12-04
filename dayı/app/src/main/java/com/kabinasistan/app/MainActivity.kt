@@ -1,113 +1,129 @@
 package com.kabinasistan.app
 
 import android.Manifest
-import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.view.WindowManager
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.view.KeyEvent
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
-import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
-class MainActivity : ComponentActivity() {
-
+class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
-    private var pendingPermissionRequest: PermissionRequest? = null
+    private var tts: TextToSpeech? = null
+    private var isTtsReady = false
 
-    private val micPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            val req = pendingPermissionRequest
-            pendingPermissionRequest = null
-            if (req != null) {
-                if (granted) {
-                    req.grant(req.resources)
-                } else {
-                    req.deny()
-                }
-            }
-        }
-
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableImmersiveMode()
+        requestAppPermissions()
+        tts = TextToSpeech(this, this)
 
         webView = WebView(this).apply {
-            setBackgroundColor(0xFF090C12.toInt())
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = true
-            settings.cacheMode = WebSettings.LOAD_DEFAULT
-
             webViewClient = WebViewClient()
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest?) {
-                    if (request == null) return
-                    val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                    if (!wantsAudio) {
-                        request.grant(request.resources)
-                        return
-                    }
-                    val hasMic = ContextCompat.checkSelfPermission(
-                        this@MainActivity,
-                        Manifest.permission.RECORD_AUDIO
-                    ) == PackageManager.PERMISSION_GRANTED
-
-                    if (hasMic) {
-                        request.grant(request.resources)
-                    } else {
-                        pendingPermissionRequest = request
-                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                    }
+                    request?.grant(request.resources)
                 }
             }
-
+            addJavascriptInterface(KabinBridge(), "AndroidKabin")
             loadUrl("file:///android_asset/index.html")
         }
-
         setContentView(webView)
     }
 
-    private fun enableImmersiveMode() {
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
+    private fun requestAppPermissions() {
+        val perms = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.ACCESS_COARSE_LOCATION
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            perms.add(Manifest.permission.BLUETOOTH_CONNECT)
+        }
+        val missing = perms.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+        }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enableImmersiveMode()
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val res = tts?.setLanguage(Locale("tr", "TR"))
+            isTtsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+        }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+    inner class KabinBridge {
+        @JavascriptInterface
+        fun speak(text: String, pitch: Float, rate: Float) {
+            runOnUiThread {
+                if (isTtsReady) {
+                    tts?.setPitch(pitch)
+                    tts?.setSpeechRate(rate)
+                    tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "kabin_msg")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openBluetoothSettings() {
+            runOnUiThread {
+                startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
+
+        @JavascriptInterface
+        fun openHotspotSettings() {
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_MAIN, null).apply {
+                        addCategory(Intent.CATEGORY_LAUNCHER)
+                        setClassName("com.android.settings", "com.android.settings.TetherSettings")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun mediaControl(action: String) {
+            runOnUiThread {
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val keyCode = when (action) {
+                    "play_pause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                    "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+                    "prev" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                }
+                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                audioManager.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+            }
         }
     }
 
     override fun onDestroy() {
-        if (::webView.isInitialized) {
-            webView.destroy()
-        }
+        tts?.stop()
+        tts?.shutdown()
         super.onDestroy()
     }
 }
