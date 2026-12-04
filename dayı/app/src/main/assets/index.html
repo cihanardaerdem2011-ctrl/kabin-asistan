@@ -46,39 +46,39 @@
   .pills { display: flex; gap: 8px; flex-wrap: wrap; }
   button {
     background: #1e293b; color: var(--text); border: 1px solid #334155;
-    padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
   button.active { background: var(--accent); color: #0b0f19; border-color: var(--accent); }
   button:active { transform: scale(0.96); }
 
   /* Ana Kokpit Izgarası */
   main {
-    flex: 1; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; padding: 12px; overflow-y: auto;
+    flex: 1; display: grid; grid-template-columns: 1.15fr 1.15fr 1fr; gap: 12px; padding: 12px; overflow-y: auto;
   }
   .panel {
     background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #1e293b;
     display: flex; flex-direction: column; justify-content: space-between;
   }
-  .panel h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .panel h3 { font-size: 13px; color: var(--accent); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
 
   /* Asistan Konuşma Balonu */
   .bubble {
     background: #0f172a; border-left: 4px solid var(--accent); padding: 12px;
-    border-radius: 10px; font-size: 15px; line-height: 1.4; min-height: 85px;
+    border-radius: 10px; font-size: 14px; line-height: 1.4; min-height: 80px;
   }
   .mic-row { display: flex; gap: 8px; margin-top: 10px; }
-  .mic-btn { flex: 1; background: var(--success); color: #052e16; font-size: 15px; padding: 12px; border: none; }
+  .mic-btn { flex: 1; background: var(--success); color: #052e16; font-size: 14px; padding: 11px; border: none; }
 
   /* Radyo & Müzik */
   .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .media-controls { display: flex; gap: 6px; margin-top: 10px; }
+  .media-controls { display: flex; gap: 6px; margin-top: 8px; }
   .media-controls button { flex: 1; }
 
   /* Hava Durumu & Modlar */
   .weather-box { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 10px; border-radius: 10px; }
-  .temp { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .temp { font-size: 26px; font-weight: 700; color: var(--accent); }
   .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-  #tripTimer { font-size: 12px; color: #f59e0b; margin-top: 6px; display: none; }
+  #tripTimer { font-size: 11px; color: #f59e0b; margin-top: 6px; display: none; }
 </style>
 </head>
 <body>
@@ -127,20 +127,24 @@
   <!-- Orta Panel: Canlı Radyo & Bluetooth Müzik -->
   <section class="panel">
     <div>
-      <h3>📻 Canlı Radyo & Müzik</h3>
+      <h3>📻 Canlı Radyo Kanalları</h3>
       <div class="radio-grid">
+        <button onclick="playRadio('Radyo 45\'lik', 'https://stream.radyo45lik.com:4545/stream')">🎶 Radyo 45'lik</button>
+        <button onclick="playRadio('Kalp FM', 'https://yayin.kalpfm.com:8000/stream')">❤️ Kalp FM</button>
+        <button onclick="playRadio('X Radio', 'https://moondigitaledge.radyotvonline.net/xradio/playlist.m3u8')">⚡ X Radio</button>
+        <button onclick="playRadio('Virgin Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO.mp3')">🔥 Virgin Radio</button>
         <button onclick="playRadio('Kral Pop', 'https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8')">Kral Pop</button>
         <button onclick="playRadio('PowerTürk', 'https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio')">PowerTürk</button>
         <button onclick="playRadio('Süper FM', 'https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM.mp3')">Süper FM</button>
         <button onclick="playRadio('Slow Türk', 'https://radyo.duhnet.tv/slowturk')">Slow Türk</button>
       </div>
-      <p id="nowPlaying" style="font-size:12px; color:#94a3b8; margin-top:8px;">Radyo: Kapalı</p>
+      <p id="nowPlaying" style="font-size:12px; color:#94a3b8; margin-top:6px;">Radyo: Kapalı</p>
     </div>
     <div>
       <h3>🎵 Telefon Medya & Bağlantı</h3>
       <div class="media-controls">
         <button onclick="mediaCmd('prev')">⏮️</button>
-        <button onclick="mediaCmd('play_pause')">⏯️ Oynat/Duraklat</button>
+        <button onclick="startPhoneSong()">⏯️ Şarkı Aç/Duraklat</button>
         <button onclick="mediaCmd('next')">⏭️</button>
       </div>
       <div class="quick-grid">
@@ -165,7 +169,7 @@
     </div>
     <div>
       <h3>🎲 Yol Eğlencesi</h3>
-      <div id="funBox" style="font-size:13px; color:#cbd5e1; background:#0f172a; padding:10px; border-radius:8px; min-height:65px;">
+      <div id="funBox" style="font-size:12px; color:#cbd5e1; background:#0f172a; padding:9px; border-radius:8px; min-height:60px;">
         Yolcular sıkıldıysa soru sor veya fıkra iste!
       </div>
       <div class="quick-grid">
@@ -237,12 +241,28 @@
     }
   }
 
-  // Doğal Sohbet & Komut İşleyici
+  // Doğal Sohbet & Sesli Komut İşleyici
   function handleInput(raw) {
     const q = raw.toLowerCase();
     let reply = "";
 
-    if (q.includes('naber') || q.includes('nasılsın')) {
+    if (q.includes('45') || q.includes('kırk beş')) {
+      playRadio("Radyo 45'lik", 'https://stream.radyo45lik.com:4545/stream'); return;
+    } else if (q.includes('kalp')) {
+      playRadio('Kalp FM', 'https://yayin.kalpfm.com:8000/stream'); return;
+    } else if (q.includes('x radio') || q.includes('iks radyo') || q.includes('x radyo')) {
+      playRadio('X Radio', 'https://moondigitaledge.radyotvonline.net/xradio/playlist.m3u8'); return;
+    } else if (q.includes('virgin') || q.includes('vırcın') || q.includes('virjin')) {
+      playRadio('Virgin Radio', 'https://playerservices.streamtheworld.com/api/livestream-redirect/VIRGIN_RADIO.mp3'); return;
+    } else if (q.includes('kral')) {
+      playRadio('Kral Pop', 'https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8'); return;
+    } else if (q.includes('power')) {
+      playRadio('PowerTürk', 'https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio'); return;
+    } else if (q.includes('süper')) {
+      playRadio('Süper FM', 'https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM.mp3'); return;
+    } else if (q.includes('slow')) {
+      playRadio('Slow Türk', 'https://radyo.duhnet.tv/slowturk'); return;
+    } else if (q.includes('naber') || q.includes('nasılsın')) {
       reply = tone === 'harbi'
         ? "İyidir aslanım, mazot tam, keyifler yerinde. Sende ne var ne yok?"
         : "Teşekkür ederim, gayet iyiyim. Yolculuğumuz sorunsuz devam ediyor.";
@@ -270,8 +290,7 @@
     } else if (q.includes('internet') || q.includes('hotspot')) {
       openHotspot(); return;
     } else if (q.includes('şarkı') || q.includes('müzik')) {
-      mediaCmd('play_pause');
-      reply = "Müzik çaları tetikledim.";
+      startPhoneSong(); return;
     } else {
       reply = tone === 'harbi'
         ? "Anladım aslanım, gözüm yolda kulağım sende."
@@ -280,7 +299,7 @@
     speakText(reply);
   }
 
-  // Radyo & Medya Fonksiyonları
+  // Radyo & Telefon Medya Fonksiyonları
   function playRadio(name, url) {
     silentBabyMode = false;
     const player = document.getElementById('radioPlayer');
@@ -301,8 +320,27 @@
   }
 
   function openBT() {
-    speakText("Bluetooth bağlantı ayarlarını açıyorum.");
-    if (window.AndroidKabin) window.AndroidKabin.openBluetoothSettings();
+    speakText("Araç Bluetooth bağlantısını görünür yaptım. Telefonundan bağlanıp şarkıyı başlatabilirsin.");
+    if (window.AndroidKabin && window.AndroidKabin.makeDiscoverableAndList) {
+      const rawList = window.AndroidKabin.makeDiscoverableAndList();
+      try {
+        const devices = JSON.parse(rawList);
+        if (devices.length > 0) {
+          document.getElementById('nowPlaying').innerText = "Eşleşmiş: " + devices.map(d => d.name).join(", ");
+        }
+      } catch (e) {}
+    }
+  }
+
+  function startPhoneSong() {
+    stopRadio();
+    speakText("Telefondaki şarkı başlatılıyor.");
+    if (window.AndroidKabin) {
+      window.AndroidKabin.mediaControl('play_pause');
+      if (window.AndroidKabin.launchCarBtMusic) {
+        window.AndroidKabin.launchCarBtMusic();
+      }
+    }
   }
 
   function openHotspot() {
