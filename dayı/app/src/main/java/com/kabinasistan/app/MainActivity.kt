@@ -1,7 +1,10 @@
 package com.kabinasistan.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +19,8 @@ import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
@@ -53,6 +58,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 perms.add(Manifest.permission.BLUETOOTH_CONNECT)
+                perms.add(Manifest.permission.BLUETOOTH_SCAN)
+                perms.add(Manifest.permission.BLUETOOTH_ADVERTISE)
             }
             val missing = perms.filter {
                 checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
@@ -82,10 +89,56 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        @SuppressLint("MissingPermission")
         @JavascriptInterface
-        fun openBluetoothSettings() {
+        fun makeDiscoverableAndList(): String {
+            val bm = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = bm?.adapter ?: return "[]"
+
             runOnUiThread {
-                startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                try {
+                    val discoverIntent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                        putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(discoverIntent)
+                } catch (e: Exception) {
+                    startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }
+
+            val arr = JSONArray()
+            try {
+                adapter.bondedDevices?.forEach { device ->
+                    val obj = JSONObject()
+                    obj.put("name", device.name ?: "Bilinmeyen Cihaz")
+                    obj.put("address", device.address)
+                    arr.put(obj)
+                }
+            } catch (_: Exception) {}
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun launchCarBtMusic() {
+            runOnUiThread {
+                val btPackages = listOf(
+                    "com.syu.bt", "com.qf.bt", "com.ts.bt", "com.xyauto.bt",
+                    "com.microntek.bluetooth", "com.autochips.bluetooth", "com.android.bluetooth"
+                )
+                var launched = false
+                for (pkg in btPackages) {
+                    val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launchIntent)
+                        launched = true
+                        break
+                    }
+                }
+                if (!launched) {
+                    mediaControl("play")
+                }
             }
         }
 
@@ -110,6 +163,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val keyCode = when (action) {
+                    "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
                     "play_pause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
                     "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
                     "prev" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
