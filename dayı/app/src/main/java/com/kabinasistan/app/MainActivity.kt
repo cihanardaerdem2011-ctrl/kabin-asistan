@@ -143,6 +143,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         @JavascriptInterface
+        fun launchCarFmRadio() {
+            runOnUiThread {
+                val radioPackages = listOf(
+                    "com.syu.radio", "com.qf.radio", "com.ts.radio",
+                    "com.xyauto.radio", "com.microntek.radio", "com.autochips.radio",
+                    "com.android.fmradio", "com.mediatek.fmradio"
+                )
+                var launched = false
+                for (pkg in radioPackages) {
+                    val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launchIntent)
+                        launched = true
+                        break
+                    }
+                }
+                if (!launched) {
+                    speak("Cihazdaki yerleşik FM radyo uygulaması otomatik bulunamadı, ana menüden açabilirsin.", 0.85f, 0.95f)
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun openHotspotSettings() {
             runOnUiThread {
                 try {
