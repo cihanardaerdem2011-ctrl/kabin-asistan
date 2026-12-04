@@ -1,1597 +1,375 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>KabinAsistan — Araç İçi Yol Arkadaşı ve Atmosfer</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KabinAsistan Kokpit</title>
 <style>
   :root {
-    --bg-0: #090c12;
-    --bg-1: #101622;
-    --bg-2: #172030;
-    --card: rgba(20, 28, 42, 0.86);
-    --border: rgba(255, 255, 255, 0.09);
-    --text-0: #f4f7fb;
-    --text-1: #a5b2c7;
-    --text-2: #6f7d95;
-    --accent: #ff7a2f;
-    --accent-2: #38bdf8;
-    --ok: #22c55e;
-    --warn: #f59e0b;
+    --bg: #0b0f19;
+    --card: #151c2c;
+    --accent: #38bdf8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
     --danger: #ef4444;
-    --fire-1: #ff6a1a;
-    --fire-2: #ffb338;
-    --fire-glow: rgba(255, 118, 36, 0.35);
-    --radius-lg: 20px;
-    --radius-md: 14px;
-    --radius-sm: 10px;
+    --success: #22c55e;
   }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
+  body.long-trip {
+    --bg: #05070a;
+    --card: #0e131d;
+    --accent: #f59e0b;
   }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; transition: background 0.4s; }
 
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    background: radial-gradient(circle at 20% 10%, #162136 0%, var(--bg-0) 65%);
-    color: var(--text-0);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    overflow: hidden;
+  /* Karşılama Animasyonu */
+  #splash {
+    position: fixed; inset: 0; background: radial-gradient(circle at center, #1e293b 0%, #05070a 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 999; transition: opacity 0.8s ease, visibility 0.8s;
   }
-
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    padding: 10px;
-    gap: 10px;
+  #splash.hide { opacity: 0; visibility: hidden; }
+  .gauge-ring {
+    width: 130px; height: 130px; border-radius: 50%; border: 6px solid #1e293b;
+    border-top-color: #38bdf8; border-right-color: #22c55e;
+    animation: spin 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; margin-bottom: 18px;
   }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #splash h1 { font-size: 28px; letter-spacing: 2px; color: #38bdf8; }
+  #splash p { color: #94a3b8; margin-top: 6px; font-size: 14px; }
 
-  .top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 14px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    backdrop-filter: blur(14px);
-    flex-shrink: 0;
-    flex-wrap: wrap;
+  /* Üst Bar */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 18px; background: var(--card); border-bottom: 1px solid #1e293b;
   }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    font-size: 15px;
-    letter-spacing: 0.2px;
-  }
-
-  .brand-badge {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--accent), #ff3d57);
-    display: grid;
-    place-items: center;
-    font-size: 16px;
-    box-shadow: 0 6px 18px rgba(255, 106, 26, 0.35);
-  }
-
-  .top-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .pill-group {
-    display: inline-flex;
-    background: var(--bg-0);
-    padding: 3px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    gap: 2px;
-  }
-
-  button, select, input {
-    font-family: inherit;
-    color: var(--text-0);
-    outline: none;
-  }
-
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
   button {
-    border: 1px solid transparent;
-    background: var(--bg-2);
-    border-radius: var(--radius-sm);
-    padding: 7px 12px;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    background: #1e293b; color: var(--text); border: 1px solid #334155;
+    padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
+  button.active { background: var(--accent); color: #0b0f19; border-color: var(--accent); }
+  button:active { transform: scale(0.96); }
 
-  button:active {
-    transform: scale(0.97);
+  /* Ana Kokpit Izgarası */
+  main {
+    flex: 1; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; padding: 12px; overflow-y: auto;
   }
+  .panel {
+    background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid #1e293b;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .panel h3 { font-size: 14px; color: var(--accent); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-  button.active {
-    background: linear-gradient(135deg, var(--accent), #e85418);
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 4px 14px rgba(255, 122, 47, 0.32);
+  /* Asistan Konuşma Balonu */
+  .bubble {
+    background: #0f172a; border-left: 4px solid var(--accent); padding: 12px;
+    border-radius: 10px; font-size: 15px; line-height: 1.4; min-height: 85px;
   }
+  .mic-row { display: flex; gap: 8px; margin-top: 10px; }
+  .mic-btn { flex: 1; background: var(--success); color: #052e16; font-size: 15px; padding: 12px; border: none; }
 
-  button.secondary.active {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
-    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
-  }
+  /* Radyo & Müzik */
+  .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .media-controls { display: flex; gap: 6px; margin-top: 10px; }
+  .media-controls button { flex: 1; }
 
-  button.ghost {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: var(--border);
-  }
-
-  .room-box {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--bg-0);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-
-  .room-code-input {
-    width: 62px;
-    background: transparent;
-    border: none;
-    color: var(--accent-2);
-    font-weight: 800;
-    font-size: 13px;
-    letter-spacing: 2px;
-    text-align: center;
-  }
-
-  .sync-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 8px var(--ok);
-  }
-
-  .main-grid {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-    gap: 10px;
-  }
-
-  .app-shell[data-view="cockpit"] .main-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .app-shell[data-view="cockpit"] .remote-panel {
-    display: none;
-  }
-
-  .app-shell[data-view="remote"] .main-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .app-shell[data-view="remote"] .cockpit-panel {
-    display: none;
-  }
-
-  .cockpit-panel, .remote-panel {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    backdrop-filter: blur(16px);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .cockpit-screen {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    margin: 10px;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: #070a10;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 14px;
-  }
-
-  .cockpit-screen.shake {
-    animation: roadShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  }
-
-  @keyframes roadShake {
-    0%, 100% { transform: translate3d(0, 0, 0); }
-    18% { transform: translate3d(0, -10px, 0); }
-    38% { transform: translate3d(0, 8px, 0); }
-    58% { transform: translate3d(-4px, -5px, 0); }
-    78% { transform: translate3d(4px, 4px, 0); }
-  }
-
-  .scene-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    transition: opacity 0.45s ease, background 0.5s ease;
-  }
-
-  .scene-canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .hud-top {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .hud-chip {
-    background: rgba(9, 13, 21, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    backdrop-filter: blur(8px);
-    padding: 6px 11px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .hud-chip.mode-harbi {
-    border-color: rgba(255, 122, 47, 0.45);
-    color: #ffd0b3;
-  }
-
-  .hud-chip.mode-aile {
-    border-color: rgba(56, 189, 248, 0.45);
-    color: #bae6fd;
-  }
-
-  .center-stage {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 10px;
-    margin: auto 0;
-    padding: 8px 12px;
-  }
-
-  .character-avatar {
-    width: 96px;
-    height: 96px;
-    border-radius: 28px;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
-    border: 2px solid rgba(255, 255, 255, 0.18);
-    display: grid;
-    place-items: center;
-    font-size: 48px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-  }
-
-  .character-avatar.speaking {
-    transform: scale(1.07);
-    box-shadow: 0 0 0 8px rgba(255, 122, 47, 0.2), 0 18px 36px rgba(0, 0, 0, 0.55);
-  }
-
-  .character-name {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    color: var(--text-1);
-  }
-
-  .dialogue-bubble {
-    max-width: 560px;
-    background: rgba(10, 15, 25, 0.84);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(12px);
-    border-radius: 18px;
-    padding: 12px 18px;
-    font-size: 16px;
-    line-height: 1.45;
-    font-weight: 600;
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-  }
-
-  .dialogue-sub {
-    font-size: 12px;
-    color: var(--text-1);
-    margin-top: 4px;
-    font-weight: 500;
-  }
-
-  .cockpit-bottom {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .telemetry-row {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .remote-panel {
-    padding: 12px;
-    gap: 10px;
-    overflow-y: auto;
-  }
-
-  .section-card {
-    background: rgba(11, 16, 26, 0.72);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .section-title {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--text-1);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .btn-grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .btn-grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .color-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .color-swatch {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.25);
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-    padding: 0;
-  }
-
-  .color-swatch.active {
-    transform: scale(1.14);
-    border-color: #fff;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
-  }
-
-  .chat-row {
-    display: flex;
-    gap: 7px;
-  }
-
-  .text-input {
-    flex: 1;
-    min-width: 0;
-    background: var(--bg-0);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 8px 11px;
-    font-size: 13px;
-  }
-
-  .text-input:focus {
-    border-color: var(--accent-2);
-  }
-
-  .chips-wrap {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-
-  .chip-btn {
-    padding: 5px 9px;
-    font-size: 11.5px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border);
-  }
-
-  .slider-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 12px;
-    color: var(--text-1);
-  }
-
-  .slider-row input[type="range"] {
-    flex: 1;
-    accent-color: var(--accent);
-  }
-
-  .voice-select {
-    background: var(--bg-0);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 6px 8px;
-    font-size: 12px;
-    max-width: 100%;
-  }
-
-  .status-line {
-    font-size: 11.5px;
-    color: var(--text-2);
-    min-height: 16px;
-  }
-
-  @media (max-width: 860px) {
-    .main-grid {
-      grid-template-columns: 1fr;
-    }
-    .cockpit-screen {
-      min-height: 270px;
-    }
-  }
+  /* Hava Durumu & Modlar */
+  .weather-box { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 10px; border-radius: 10px; }
+  .temp { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  #tripTimer { font-size: 12px; color: #f59e0b; margin-top: 6px; display: none; }
 </style>
 </head>
 <body>
-<div class="app-shell" id="appShell" data-view="both">
-  <header class="top-bar">
-    <div class="brand">
-      <div class="brand-badge">🚗</div>
-      <div>
-        <div>KabinAsistan</div>
-        <div style="font-size:11px; color:var(--text-2); font-weight:500;">Android Kokpit &amp; Telefon Kumanda</div>
-      </div>
-    </div>
 
-    <div class="top-controls">
-      <div class="pill-group" title="Ekran Görünümü">
-        <button type="button" id="viewBothBtn" class="active">İki Ekran</button>
-        <button type="button" id="viewCockpitBtn">Kokpit</button>
-        <button type="button" id="viewRemoteBtn">Kumanda</button>
-      </div>
-
-      <div class="room-box" title="İki cihazı eşitlemek için 4 haneli oda kodu">
-        <span class="sync-dot" id="syncDot"></span>
-        <span>Oda:</span>
-        <input type="text" id="roomCodeInput" class="room-code-input" maxlength="4" value="1905" />
-      </div>
-
-      <button type="button" id="fullscreenBtn" class="ghost" title="Tam Ekran">⛶ Tam Ekran</button>
-    </div>
-  </header>
-
-  <main class="main-grid">
-    <!-- KOKPIT EKRANI -->
-    <section class="cockpit-panel">
-      <div class="cockpit-screen" id="cockpitScreen">
-        <div class="scene-layer" id="sceneLayer">
-          <canvas id="sceneCanvas" class="scene-canvas"></canvas>
-        </div>
-
-        <div class="hud-top">
-          <div class="hud-chip" id="clockChip">🕒 --:--</div>
-          <div class="hud-chip mode-harbi" id="modeChip">🔥 Harbi Mod</div>
-          <div class="hud-chip" id="sceneChip">🔥 Şömine</div>
-        </div>
-
-        <div class="center-stage">
-          <div class="character-avatar" id="characterAvatar">🧔🏻‍♂️</div>
-          <div class="character-name" id="characterNameLabel">DAYI</div>
-          <div class="dialogue-bubble">
-            <div id="dialogueText">Selam kaptan! Kemerler tamamsa direksiyon sende, sesli komut veya soru sorabilirsin.</div>
-            <div class="dialogue-sub" id="dialogueSub">Hazır • Türkçe Ses &amp; Sohbet Aktif</div>
-          </div>
-        </div>
-
-        <div class="cockpit-bottom">
-          <div class="telemetry-row">
-            <div class="hud-chip" id="speedChip">⚡ Hız: 64 km/s</div>
-            <div class="hud-chip" id="suspChip">🛠️ Süspansiyon: Normal</div>
-            <div class="hud-chip" id="sleepChip">🌙 Uyku Sesi: Kapalı</div>
-          </div>
-          <button type="button" id="cockpitMicBtn" class="secondary">🎙️ Dinle</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TELEFON KUMANDA PANELİ -->
-    <aside class="remote-panel">
-      <!-- SESLİ KOMUT VE SOHBET -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>🎙️ Sesli Komut &amp; Sohbet</span>
-          <span id="micStatusBadge" style="color:var(--accent-2); font-size:11px;">Hazır</span>
-        </div>
-
-        <div class="btn-grid-2">
-          <button type="button" id="pttBtn" class="secondary">🎤 Bas Konuş</button>
-          <button type="button" id="autoListenBtn" class="ghost">🔄 Sürekli Dinle: Kapalı</button>
-        </div>
-
-        <form class="chat-row" id="chatForm">
-          <input type="text" id="chatInput" class="text-input" placeholder="Sor veya komut yaz: naber, saat kaç, kasis..." autocomplete="off" />
-          <button type="submit" class="active">Gönder</button>
-        </form>
-
-        <div class="chips-wrap">
-          <button type="button" class="chip-btn" data-say="Naber">Naber</button>
-          <button type="button" class="chip-btn" data-say="Nasılsın">Nasılsın</button>
-          <button type="button" class="chip-btn" data-say="Saat kaç">Saat kaç</button>
-          <button type="button" class="chip-btn" data-say="Şaka yap">Şaka yap</button>
-          <button type="button" class="chip-btn" data-say="Uykum geldi">Uykum geldi</button>
-          <button type="button" class="chip-btn" data-say="Mola verelim mi">Mola verelim mi</button>
-        </div>
-
-        <div class="status-line" id="transcriptLine">Son duyulan: —</div>
-      </div>
-
-      <!-- KARAKTER VE ÜSLUP MODU -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>🎭 Karakter &amp; Üslup</span>
-        </div>
-
-        <div class="btn-grid-3">
-          <button type="button" class="char-btn active" data-char="dayi">🧔🏻‍♂️ Dayı</button>
-          <button type="button" class="char-btn" data-char="usta">🔧 Sanayi Ustası</button>
-          <button type="button" class="char-btn" data-char="kaptan">🧭 Yol Kaptanı</button>
-        </div>
-
-        <div class="btn-grid-2">
-          <button type="button" id="harbiModeBtn" class="active">🔥 Harbi Mod</button>
-          <button type="button" id="aileModeBtn" class="secondary">👨‍👩‍👧 Aile Modu</button>
-        </div>
-      </div>
-
-      <!-- YOL TEPKİLERİ -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>🛣️ Yol &amp; Kabin Tepkileri</span>
-        </div>
-        <div class="btn-grid-3">
-          <button type="button" class="road-btn" data-event="kasis">🚧 Kasis</button>
-          <button type="button" class="road-btn" data-event="fren">🛑 Sert Fren</button>
-          <button type="button" class="road-btn" data-event="trafik">🚦 Trafik</button>
-        </div>
-      </div>
-
-      <!-- ATMOSFER & ŞÖMİNE RENGİ -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>🔥 Atmosfer Sahnesi</span>
-        </div>
-        <div class="btn-grid-3">
-          <button type="button" class="scene-btn active" data-scene="fireplace">🔥 Şömine</button>
-          <button type="button" class="scene-btn" data-scene="rain">🌧️ Yağmur</button>
-          <button type="button" class="scene-btn" data-scene="space">🌌 Uzay</button>
-        </div>
-
-        <div class="slider-row" style="margin-top:4px;">
-          <span>Şömine Rengi:</span>
-          <div class="color-row" id="fireColorRow">
-            <button type="button" class="color-swatch active" data-color="#ff6a1a" data-glow="rgba(255,106,26,0.38)" style="background:#ff6a1a;" title="Klasik Turuncu"></button>
-            <button type="button" class="color-swatch" data-color="#22c55e" data-glow="rgba(34,197,94,0.35)" style="background:#22c55e;" title="Zümrüt Yeşil"></button>
-            <button type="button" class="color-swatch" data-color="#38bdf8" data-glow="rgba(56,189,248,0.35)" style="background:#38bdf8;" title="Buz Mavisi"></button>
-            <button type="button" class="color-swatch" data-color="#a855f7" data-glow="rgba(168,85,247,0.35)" style="background:#a855f7;" title="Gece Moru"></button>
-            <button type="button" class="color-swatch" data-color="#ef4444" data-glow="rgba(239,68,68,0.35)" style="background:#ef4444;" title="Kor Kırmızı"></button>
-          </div>
-        </div>
-      </div>
-
-      <!-- BEBEK / UYKU SES MİKSERİ -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>👶 Bebek &amp; Uyku Ses Mikseri</span>
-          <button type="button" id="stopSleepBtn" class="ghost" style="padding:3px 8px; font-size:11px;">Kapat</button>
-        </div>
-
-        <div class="btn-grid-3">
-          <button type="button" class="sleep-btn" data-sleep="white">⚪ Beyaz</button>
-          <button type="button" class="sleep-btn" data-sleep="pink">🌸 Pembe</button>
-          <button type="button" class="sleep-btn" data-sleep="womb">🫀 Anne Karnı</button>
-        </div>
-
-        <div class="slider-row">
-          <span>Uyku Sesi Seviyesi</span>
-          <input type="range" id="sleepVolSlider" min="0" max="100" value="45" />
-          <span id="sleepVolVal">45%</span>
-        </div>
-      </div>
-
-      <!-- SES MOTORU AYARLARI -->
-      <div class="section-card">
-        <div class="section-title">
-          <span>🔊 Türkçe Ses Motoru</span>
-        </div>
-        <div class="slider-row">
-          <span>Ses:</span>
-          <select id="voiceSelect" class="voice-select"></select>
-        </div>
-        <div class="slider-row">
-          <span>Konuşma Hızı</span>
-          <input type="range" id="rateSlider" min="0.75" max="1.35" step="0.05" value="1.0" />
-          <span id="rateVal">1.00x</span>
-        </div>
-        <button type="button" id="testVoiceBtn" class="ghost">🔈 Sesli Test Et</button>
-      </div>
-    </aside>
-  </main>
+<div id="splash">
+  <div class="gauge-ring"></div>
+  <h1>KABİN ASİSTAN</h1>
+  <p>Sistemler kontrol ediliyor, emniyet kemerlerinizi bağlayın...</p>
 </div>
 
+<header>
+  <div class="pills" id="personaGroup">
+    <button class="active" onclick="setPersona('dayi', this)">🧔 Dayı</button>
+    <button onclick="setPersona('usta', this)">🔧 Sanayi Ustası</button>
+    <button onclick="setPersona('kaptan', this)">✈️ Yol Kaptanı</button>
+  </div>
+  <div class="pills">
+    <button id="modeHarbi" class="active" onclick="setTone('harbi')">🔥 Harbi Mod</button>
+    <button id="modeAile" onclick="setTone('aile')">👨‍👩‍👧 Aile Modu</button>
+    <button id="btnLongTrip" onclick="toggleLongTrip()">🛣️ Uzun Yol</button>
+    <button onclick="openFunModal()">🎲 Eğlence</button>
+  </div>
+</header>
+
+<main>
+  <!-- Sol Panel: Asistan & Sesli Sohbet -->
+  <section class="panel">
+    <div>
+      <h3>🎙️ Kabin İletişim</h3>
+      <div class="bubble" id="speechOutput">Kontak açıldı, emrindeyim. Nereye sürüyoruz?</div>
+    </div>
+    <div>
+      <div class="quick-grid">
+        <button onclick="handleInput('naber')">Naber?</button>
+        <button onclick="handleInput('hava nasıl')">Hava Nasıl?</button>
+        <button onclick="handleInput('uykum geldi')">Uykum Geldi</button>
+        <button onclick="handleInput('bebeğim uyudu')">Bebeğim Uyudu</button>
+      </div>
+      <div class="mic-row">
+        <button class="mic-btn" onclick="startListening()">🎤 Konuş / Komut Ver</button>
+        <button onclick="stopRadio()">🔇 Sustur</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Orta Panel: Canlı Radyo & Bluetooth Müzik -->
+  <section class="panel">
+    <div>
+      <h3>📻 Canlı Radyo & Müzik</h3>
+      <div class="radio-grid">
+        <button onclick="playRadio('Kral Pop', 'https://ssldyg.radyotvonline.com/smil/smil:kralpop.smil/playlist.m3u8')">Kral Pop</button>
+        <button onclick="playRadio('PowerTürk', 'https://listen.powerapp.com.tr/powerturk/mpeg/icecast.audio')">PowerTürk</button>
+        <button onclick="playRadio('Süper FM', 'https://playerservices.streamtheworld.com/api/livestream-redirect/SUPER_FM.mp3')">Süper FM</button>
+        <button onclick="playRadio('Slow Türk', 'https://radyo.duhnet.tv/slowturk')">Slow Türk</button>
+      </div>
+      <p id="nowPlaying" style="font-size:12px; color:#94a3b8; margin-top:8px;">Radyo: Kapalı</p>
+    </div>
+    <div>
+      <h3>🎵 Telefon Medya & Bağlantı</h3>
+      <div class="media-controls">
+        <button onclick="mediaCmd('prev')">⏮️</button>
+        <button onclick="mediaCmd('play_pause')">⏯️ Oynat/Duraklat</button>
+        <button onclick="mediaCmd('next')">⏭️</button>
+      </div>
+      <div class="quick-grid">
+        <button onclick="openBT()">🔵 Bluetooth Bağlan</button>
+        <button onclick="openHotspot()">📡 İnternet Paylaş</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sağ Panel: Hava Durumu & Eğlence -->
+  <section class="panel">
+    <div>
+      <h3>🌤️ Anlık Hava Durumu</h3>
+      <div class="weather-box">
+        <div>
+          <div id="weatherCity" style="font-weight:600;">İstanbul</div>
+          <div id="weatherDesc" style="font-size:12px; color:#94a3b8;">Yükleniyor...</div>
+        </div>
+        <div class="temp" id="weatherTemp">--°</div>
+      </div>
+      <div id="tripTimer">⏱️ Uzun Yol Sayacı: Aktif (2 saatte bir mola uyarısı)</div>
+    </div>
+    <div>
+      <h3>🎲 Yol Eğlencesi</h3>
+      <div id="funBox" style="font-size:13px; color:#cbd5e1; background:#0f172a; padding:10px; border-radius:8px; min-height:65px;">
+        Yolcular sıkıldıysa soru sor veya fıkra iste!
+      </div>
+      <div class="quick-grid">
+        <button onclick="askTrivia()">❓ Bilgi Sorusu</button>
+        <button onclick="handleInput('şaka yap')">😂 Şaka Yap</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<audio id="radioPlayer"></audio>
+
 <script>
-(() => {
-  const state = {
-    view: "both",
-    room: "1905",
-    character: "dayi",
-    mode: "harbi",
-    scene: "fireplace",
-    fireColor: "#ff6a1a",
-    fireGlow: "rgba(255,106,26,0.38)",
-    sleepSound: null,
-    sleepVolume: 0.45,
-    rate: 1.0,
-    voiceURI: "",
-    speed: 64,
-    suspension: "Normal",
-    lastText: "Selam kaptan! Kemerler tamamsa direksiyon sende, sesli komut veya soru sorabilirsin.",
-    lastSub: "Hazır • Türkçe Ses & Sohbet Aktif",
-    speaking: false,
-    autoListen: false
-  };
+  let persona = 'dayi';
+  let tone = 'harbi';
+  let silentBabyMode = false;
+  let longTripActive = false;
+  let tripInterval = null;
+  let currentWeatherText = "Hava durumu bilgisi henüz alınmadı.";
 
-  const CHARACTERS = {
-    dayi: {
-      name: "DAYI",
-      avatar: "🧔🏻‍♂️",
-      greetingHarbi: "Hoş geldin yeğen! Direksiyonu sıkı tut, yol uzun ama muhabbet koyu.",
-      greetingAile: "Hoş geldiniz efendim, yolculuğumuz hayırlı ve keyifli olsun."
-    },
-    usta: {
-      name: "SANAYİ USTASI",
-      avatar: "🔧",
-      greetingHarbi: "Dinliyorum usta! Ön takımdan, motordan ya da yoldan ne haber var?",
-      greetingAile: "Merhaba, aracın gidişatı ve yol durumu hakkında buradayım."
-    },
-    kaptan: {
-      name: "YOL KAPTANI",
-      avatar: "🧭",
-      greetingHarbi: "Kabin hazır kaptan! Rotayı çizdik, gözümüz yolda kulağımız sende.",
-      greetingAile: "İyi yolculuklar dilerim, güvenli ve sakin bir sürüş için hazırım."
-    }
-  };
-
-  const els = {
-    appShell: document.getElementById("appShell"),
-    viewBothBtn: document.getElementById("viewBothBtn"),
-    viewCockpitBtn: document.getElementById("viewCockpitBtn"),
-    viewRemoteBtn: document.getElementById("viewRemoteBtn"),
-    roomCodeInput: document.getElementById("roomCodeInput"),
-    fullscreenBtn: document.getElementById("fullscreenBtn"),
-    cockpitScreen: document.getElementById("cockpitScreen"),
-    sceneCanvas: document.getElementById("sceneCanvas"),
-    clockChip: document.getElementById("clockChip"),
-    modeChip: document.getElementById("modeChip"),
-    sceneChip: document.getElementById("sceneChip"),
-    characterAvatar: document.getElementById("characterAvatar"),
-    characterNameLabel: document.getElementById("characterNameLabel"),
-    dialogueText: document.getElementById("dialogueText"),
-    dialogueSub: document.getElementById("dialogueSub"),
-    speedChip: document.getElementById("speedChip"),
-    suspChip: document.getElementById("suspChip"),
-    sleepChip: document.getElementById("sleepChip"),
-    cockpitMicBtn: document.getElementById("cockpitMicBtn"),
-    pttBtn: document.getElementById("pttBtn"),
-    autoListenBtn: document.getElementById("autoListenBtn"),
-    micStatusBadge: document.getElementById("micStatusBadge"),
-    chatForm: document.getElementById("chatForm"),
-    chatInput: document.getElementById("chatInput"),
-    transcriptLine: document.getElementById("transcriptLine"),
-    harbiModeBtn: document.getElementById("harbiModeBtn"),
-    aileModeBtn: document.getElementById("aileModeBtn"),
-    fireColorRow: document.getElementById("fireColorRow"),
-    stopSleepBtn: document.getElementById("stopSleepBtn"),
-    sleepVolSlider: document.getElementById("sleepVolSlider"),
-    sleepVolVal: document.getElementById("sleepVolVal"),
-    voiceSelect: document.getElementById("voiceSelect"),
-    rateSlider: document.getElementById("rateSlider"),
-    rateVal: document.getElementById("rateVal"),
-    testVoiceBtn: document.getElementById("testVoiceBtn")
-  };
-
-  // --- SENKRON KANAL (Aynı Tarayıcı / Sekmeler Arası) ---
-  let syncChannel = null;
-  function bindSyncChannel(code) {
-    if (syncChannel) {
-      syncChannel.close();
-    }
-    syncChannel = new BroadcastChannel("kabinasistan_room_" + code);
-    syncChannel.onmessage = (ev) => {
-      if (!ev.data || ev.data.sender === clientId) return;
-      if (ev.data.type === "state") {
-        Object.assign(state, ev.data.payload);
-        renderAll(false);
-      } else if (ev.data.type === "speak") {
-        speakText(ev.data.text, ev.data.sub, false);
-      }
-    };
-  }
-
-  const clientId = "c_" + Math.random().toString(36).slice(2, 9);
-  bindSyncChannel(state.room);
-
-  function broadcastState() {
-    if (syncChannel) {
-      syncChannel.postMessage({ type: "state", sender: clientId, payload: state });
-    }
-  }
-
-  // --- WEB AUDIO UYKU SESİ & DİNAMİK SİNYAL ---
-  let audioCtx = null;
-  let sleepNode = null;
-  let sleepGain = null;
-
-  function ensureAudioContext() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function stopSleepSound(broadcast = true) {
-    if (sleepNode) {
-      try { sleepNode.stop(); } catch (_) {}
-      try { sleepNode.disconnect(); } catch (_) {}
-      sleepNode = null;
-    }
-    if (sleepGain) {
-      try { sleepGain.disconnect(); } catch (_) {}
-      sleepGain = null;
-    }
-    state.sleepSound = null;
-    renderSleepButtons();
-    updateSleepChip();
-    if (broadcast) broadcastState();
-  }
-
-  function startSleepSound(type, broadcast = true) {
-    const ctx = ensureAudioContext();
-    stopSleepSound(false);
-    if (!ctx) return;
-
-    const bufferSize = ctx.sampleRate * 4;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-
-    if (type === "white") {
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-    } else if (type === "pink") {
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
-        b6 = white * 0.115926;
-      }
-    } else if (type === "womb") {
-      for (let i = 0; i < bufferSize; i++) {
-        const t = i / ctx.sampleRate;
-        const beatPhase = t % 1.0;
-        const pulse =
-          (beatPhase < 0.14 ? Math.sin((beatPhase / 0.14) * Math.PI) : 0) +
-          (beatPhase >= 0.22 && beatPhase < 0.34 ? Math.sin(((beatPhase - 0.22) / 0.12) * Math.PI) * 0.65 : 0);
-        const lowRumble = Math.sin(2 * Math.PI * 52 * t) * 0.35 + (Math.random() * 2 - 1) * 0.25;
-        data[i] = (lowRumble + pulse * 0.55) * 0.45;
-      }
-    }
-
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = type === "womb" ? 190 : type === "pink" ? 900 : 2600;
-
-    sleepGain = ctx.createGain();
-    sleepGain.gain.value = state.sleepVolume * 0.35;
-
-    src.connect(filter);
-    filter.connect(sleepGain);
-    sleepGain.connect(ctx.destination);
-    src.start();
-    sleepNode = src;
-    state.sleepSound = type;
-
-    renderSleepButtons();
-    updateSleepChip();
-    if (broadcast) broadcastState();
-  }
-
-  function playFallbackTone() {
-    const ctx = ensureAudioContext();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(520, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(780, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.19);
-  }
-
-  // --- TÜRKÇE SESLENDİRME (TTS) ---
-  let voices = [];
-  function loadVoices() {
-    if (!("speechSynthesis" in window)) return;
-    voices = window.speechSynthesis.getVoices() || [];
-    const trVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("tr"));
-    const list = trVoices.length ? trVoices : voices;
-    els.voiceSelect.innerHTML = "";
-    if (!list.length) {
-      const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = "Varsayılan Sistem Sesi";
-      els.voiceSelect.appendChild(opt);
-      return;
-    }
-    list.forEach((v, idx) => {
-      const opt = document.createElement("option");
-      opt.value = v.voiceURI;
-      opt.textContent = `${v.name} (${v.lang})`;
-      if ((!state.voiceURI && idx === 0) || state.voiceURI === v.voiceURI) {
-        opt.selected = true;
-        state.voiceURI = v.voiceURI;
-      }
-      els.voiceSelect.appendChild(opt);
-    });
-  }
-
-  if ("speechSynthesis" in window) {
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  let speakTimer = null;
-  function speakText(text, sub = "", broadcast = true) {
-    state.lastText = text;
-    if (sub) state.lastSub = sub;
-    renderDialogue();
-
-    if (broadcast && syncChannel) {
-      syncChannel.postMessage({ type: "speak", sender: clientId, text, sub: state.lastSub });
-    }
-
-    if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const chunks = text.match(/[^.!?]+[.!?]?/g) || [text];
-        state.speaking = true;
-        els.characterAvatar.classList.add("speaking");
-
-        let idx = 0;
-        const speakNext = () => {
-          if (idx >= chunks.length) {
-            state.speaking = false;
-            els.characterAvatar.classList.remove("speaking");
-            return;
-          }
-          const part = chunks[idx++].trim();
-          if (!part) {
-            speakNext();
-            return;
-          }
-          const utter = new SpeechSynthesisUtterance(part);
-          utter.lang = "tr-TR";
-          utter.rate = state.rate;
-          const chosen = voices.find(v => v.voiceURI === state.voiceURI) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("tr"));
-          if (chosen) utter.voice = chosen;
-          utter.onend = speakNext;
-          utter.onerror = () => {
-            playFallbackTone();
-            speakNext();
-          };
-          window.speechSynthesis.speak(utter);
-        };
-        speakNext();
-        return;
-      } catch (_) {
-        playFallbackTone();
-      }
-    } else {
-      playFallbackTone();
-    }
-
-    state.speaking = true;
-    els.characterAvatar.classList.add("speaking");
-    clearTimeout(speakTimer);
-    speakTimer = setTimeout(() => {
-      state.speaking = false;
-      els.characterAvatar.classList.remove("speaking");
+  // Karşılama Animasyonu ve İlk Sesli Selam
+  window.addEventListener('load', () => {
+    fetchWeather();
+    setTimeout(() => {
+      document.getElementById('splash').classList.add('hide');
+      const greet = persona === 'dayi'
+        ? "Selamün aleyküm aslanım, kemerini bağla da bismillah deyip çıkalım."
+        : "Sistemler hazır, güvenli yolculuklar dilerim.";
+      speakText(greet);
     }, 1800);
+  });
+
+  function setPersona(p, btn) {
+    persona = p;
+    document.querySelectorAll('#personaGroup button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const msg = p === 'dayi' ? "Dayı direksiyon başında yeğenim."
+              : p === 'usta' ? "Sanayi ustası geldi, motor sesini dinliyorum."
+              : "Yol kaptanı devrede, rotamız güvenli.";
+    speakText(msg);
   }
 
-  // --- DOĞAL SOHBET & KOMUT CEVAP MOTORU ---
-  function pick(harbiArr, aileArr) {
-    const arr = state.mode === "harbi" ? harbiArr : aileArr;
-    return arr[Math.floor(Math.random() * arr.length)];
+  function setTone(t) {
+    tone = t;
+    document.getElementById('modeHarbi').classList.toggle('active', t === 'harbi');
+    document.getElementById('modeAile').classList.toggle('active', t === 'aile');
+    speakText(t === 'harbi' ? "Harbi moda geçtik, sansür kalktı." : "Aile modu aktif, üslubumuzu düzelttik.");
   }
 
-  function handleUserInput(rawInput, sourceLabel = "Metin") {
-    const cleaned = (rawInput || "").trim();
-    if (!cleaned) return;
-    els.transcriptLine.textContent = `Son duyulan (${sourceLabel}): "${cleaned}"`;
+  // Android Native TTS + Web Fallback
+  function speakText(text) {
+    document.getElementById('speechOutput').innerText = text;
+    let pitch = 1.0, rate = 1.0;
+    if (persona === 'dayi') { pitch = 0.78; rate = 0.92; }
+    else if (persona === 'usta') { pitch = 0.88; rate = 1.04; }
+    else { pitch = 1.02; rate = 0.98; }
 
-    const q = cleaned.toLocaleLowerCase("tr-TR");
+    if (silentBabyMode) { rate = 0.85; }
 
-    // 1. Komutlar: Sahne / Mod / Uyku / Yol
-    if (q.includes("şömine") || q.includes("somine") || q.includes("ateş")) {
-      setScene("fireplace", false);
-      speakText(pick(
-        ["Şömineyi yaktım yeğen, kabin sıcacık oldu.", "Korları harladım, keyfine bak."],
-        ["Şömine sahnesi açıldı, iyi yolculuklar dilerim."]
-      ), "Sahne: Şömine");
-      return;
+    if (window.AndroidKabin && window.AndroidKabin.speak) {
+      window.AndroidKabin.speak(text, pitch, rate);
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'tr-TR';
+      u.pitch = pitch;
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
     }
+  }
 
-    if (q.includes("yağmur") || q.includes("yagmur")) {
-      setScene("rain", false);
-      speakText(pick(
-        ["Cama yağmur vuruyor, tam kafa dinleme havası.", "Yağmur moduna geçtik, silecekleri hazırla."],
-        ["Yağmurlu atmosfer açıldı, sakin bir sürüş dilerim."]
-      ), "Sahne: Yağmur");
-      return;
-    }
+  // Doğal Sohbet & Komut İşleyici
+  function handleInput(raw) {
+    const q = raw.toLowerCase();
+    let reply = "";
 
-    if (q.includes("uzay") || q.includes("yıldız") || q.includes("yildiz")) {
-      setScene("space", false);
-      speakText(pick(
-        ["Yıldızların arasına daldık, gece uçuşu başladı.", "Uzay sahnesini açtım, bas gaza kaptan."],
-        ["Uzay sahnesi aktif, gece sürüşü için sakin bir görünüm."]
-      ), "Sahne: Uzay");
-      return;
-    }
-
-    if (q.includes("aile modu") || q.includes("kibar ol") || q.includes("sakin ol")) {
-      setMode("aile", false);
-      speakText("Tamamdır, aile moduna geçtim. Daha sakin ve özenli konuşacağım.", "Üslup: Aile Modu");
-      return;
-    }
-
-    if (q.includes("harbi mod") || q.includes("dayı modu") || q.includes("dayi modu")) {
-      setMode("harbi", false);
-      speakText("Harbi moda döndük yeğen! Sözü sakınmak yok, yola devam.", "Üslup: Harbi Mod");
-      return;
-    }
-
-    if (q.includes("uyku") || q.includes("beyaz gürültü") || q.includes("pembe gürültü") || q.includes("anne karnı")) {
-      const type = q.includes("pembe") ? "pink" : q.includes("anne") ? "womb" : "white";
-      startSleepSound(type, false);
-      const label = type === "pink" ? "Pembe gürültü" : type === "womb" ? "Anne karnı sesi" : "Beyaz gürültü";
-      speakText(pick(
-        [`${label} açtım, arka koltukta tık yok artık.`, `${label} devreye girdi, yolcular mışıl mışıl uyur.`],
-        [`${label} başlatıldı, kabin içi sakinleştirici ses aktif.`]
-      ), `Uyku Sesi: ${label}`);
-      return;
-    }
-
-    if (q.includes("sesi kapat") || q.includes("uyku sesini kapat") || q.includes("sus")) {
-      stopSleepSound(false);
-      speakText(pick(
-        ["Tamamdır, sesi kıstım.", "Kabin sessiz, komut sende."],
-        ["Ses kapatıldı."]
-      ), "Ses Durduruldu");
-      return;
-    }
-
-    if (q.includes("kasis")) {
-      triggerRoadEvent("kasis", false);
-      return;
-    }
-
-    if (q.includes("fren")) {
-      triggerRoadEvent("fren", false);
-      return;
-    }
-
-    // 2. Günlük Sohbet & Sorular
-    if (q.includes("naber") || q.includes("ne haber") || q.includes("nasılsın") || q.includes("nasilsin") || q.includes("ne var ne yok")) {
-      const charName = CHARACTERS[state.character].name;
-      speakText(pick(
-        [
-          `İyidir yeğen, ${charName.toLocaleLowerCase("tr-TR")} olarak koltukta yerim sağlam. Sende ne var ne yok?`,
-          `Maşallah, tıkır tıkır işliyoruz! Yol nasıl gidiyor, seni sormalı?`
-        ],
-        [
-          `Teşekkür ederim, iyiyim. Yolculuğunuz nasıl gidiyor, yardımcı olabileceğim bir şey var mı?`,
-          `Gayet iyiyim, sürüşünüz için buradayım. Siz nasılsınız?`
-        ]
-      ), `Soru: ${cleaned}`);
-      return;
-    }
-
-    if (q.includes("saat kaç") || q.includes("saat kac")) {
+    if (q.includes('naber') || q.includes('nasılsın')) {
+      reply = tone === 'harbi'
+        ? "İyidir aslanım, mazot tam, keyifler yerinde. Sende ne var ne yok?"
+        : "Teşekkür ederim, gayet iyiyim. Yolculuğumuz sorunsuz devam ediyor.";
+    } else if (q.includes('saat kaç')) {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      speakText(pick(
-        [`Saat ${hh}:${mm} olmuş yeğen, zaman su gibi akıyor.`, `Şu an saat ${hh}:${mm}. Vakit var daha, keyfine bak.`],
-        [`Şu an saat ${hh}:${mm}.`]
-      ), `Saat: ${hh}:${mm}`);
-      return;
+      reply = `Saat şu an ${now.getHours()} ${now.getMinutes() < 10 ? 'sıfır ' + now.getMinutes() : now.getMinutes()}.`;
+    } else if (q.includes('uykum geldi')) {
+      reply = tone === 'harbi'
+        ? "Sakın gözünü yumma yeğenim! İlk dinlenme tesisinde durup demli bir çay içiyoruz."
+        : "Yorgunluk belirtisi varsa en yakın güvenli tesiste kısa bir mola vermenizi öneririm.";
+    } else if (q.includes('bebeğim uyudu')) {
+      silentBabyMode = true;
+      stopRadio();
+      reply = "Tamamdır, radyoyu kapattım ve sesimi kıstım. Mışıl mışıl uyusun.";
+    } else if (q.includes('hava')) {
+      reply = currentWeatherText;
+    } else if (q.includes('şaka')) {
+      const jokes = [
+        "Temel arabayla giderken radyoda 'Dikkat ters yönde giden bir araç var' demiş. Temel: 'Ne biri, hepsi ters yönde!' demiş.",
+        "Sanayiye giren araba ustaya ne demiş? Abi sadece yağ değişecekti, niye motoru indirdin?"
+      ];
+      reply = jokes[Math.floor(Math.random() * jokes.length)];
+    } else if (q.includes('bluetooth')) {
+      openBT(); return;
+    } else if (q.includes('internet') || q.includes('hotspot')) {
+      openHotspot(); return;
+    } else if (q.includes('şarkı') || q.includes('müzik')) {
+      mediaCmd('play_pause');
+      reply = "Müzik çaları tetikledim.";
+    } else {
+      reply = tone === 'harbi'
+        ? "Anladım aslanım, gözüm yolda kulağım sende."
+        : "Komutunuz alındı, güvenli sürüşler dilerim.";
     }
-
-    if (q.includes("ne yapıyorsun") || q.includes("ne yapiyorsun") || q.includes("napıyorsun") || q.includes("napiyorsun")) {
-      speakText(pick(
-        ["Seni dinliyorum, yolu kolluyorum, lazım olursa laf yetiştiriyorum!", "Kokpitte nöbetteyim yeğen, kasis kaçırmam."],
-        ["Sürüşünüzü takip ediyor ve sesli komutlarınızı dinliyorum."]
-      ), `Soru: ${cleaned}`);
-      return;
-    }
-
-    if (q.includes("şaka") || q.includes("saka") || q.includes("fıkra") || q.includes("fikra")) {
-      speakText(pick(
-        [
-          "Şoför sormuş: En hızlı araba hangisi? Cevap: Benzin biterken eve en yakın olanı!",
-          "İki kasis yanyana durmuş, biri diğerine demiş ki: Bugün süspansiyon testi var!"
-        ],
-        [
-          "Bilgisayar neden hiç yorulmazmış? Çünkü sürekli pencereleri açık tutarmış! İyi yolculuklar.",
-          "Yolda giderken en güvenilir pusula hangisidir? Doğru ayarlanmış ayna ve dikkat!"
-        ]
-      ), "Şaka Modu");
-      return;
-    }
-
-    if (q.includes("uykum geldi") || q.includes("uykum var") || q.includes("esnedim")) {
-      speakText(pick(
-        ["Uykun geldiyse şaka yapılmaz yeğen, ilk müsait cepte mola verip bir çay içelim.", "Göz kapakları ağırlaştıysa frene değil mola alanına yanaşalım."],
-        ["Yorgunluk belirtisi varsa güvenli ilk mola yerinde kısa bir dinlenme öneririm."]
-      ), "Yorgunluk Uyarısı");
-      return;
-    }
-
-    if (q.includes("mola") || q.includes("çay") || q.includes("cay") || q.includes("kahve")) {
-      speakText(pick(
-        ["Bir demli çay fena olmaz hani! Uygun yer varsa mola verelim.", "Mola dersen ben her zaman varım yeğen."],
-        ["Güvenli bir mola alanında kısa bir dinlenme iyi gelebilir."]
-      ), "Mola Önerisi");
-      return;
-    }
-
-    if (q.includes("selam") || q.includes("merhaba") || q.includes("günaydın") || q.includes("gunaydin") || q.includes("iyi akşamlar")) {
-      speakText(state.mode === "harbi" ? CHARACTERS[state.character].greetingHarbi : CHARACTERS[state.character].greetingAile, `Selam: ${cleaned}`);
-      return;
-    }
-
-    // 3. Genel / Eşleşmeyen Sorulara Karakter Cevabı
-    speakText(pick(
-      [
-        `"${cleaned}" dedin yeğen. Ben bu işin mutfağında değilim ama yolda yanındayım; istersen sahneyi değiştireyim ya da saat sor.`,
-        `Güzel sordun ama direksiyon başında bu konuyu pek kurcalamayalım. Şömine, yağmur veya uyku sesi istersen söyle.`
-      ],
-      [
-        `"${cleaned}" ifadenizi duydum. İsterseniz ekran sahnesini, uyku sesini veya sürüş modunu değiştirebilirim.`,
-        `Bu konuda net bir bilgim yok ama sürüş sırasında sesli komutlarla size yardımcı olabilirim.`
-      ]
-    ), `Yanıt: ${cleaned}`);
+    speakText(reply);
   }
 
-  // --- YOL OLAYLARI ---
-  function triggerRoadEvent(evType, broadcast = true) {
-    els.cockpitScreen.classList.remove("shake");
-    void els.cockpitScreen.offsetWidth;
-    els.cockpitScreen.classList.add("shake");
-
-    if (evType === "kasis") {
-      state.suspension = "Kasis Darbesi";
-      state.speed = Math.max(15, state.speed - 12);
-      speakText(pick(
-        ["Eyvah kasis! Ön takımın selamı var yeğen, biraz yavaş girsek mi?", "Kasis geldi! Amortisörler esnedi ama sağlam çıktı."],
-        ["Kasis üzerinden geçildi, hızı kontrollü tutalım."]
-      ), "Tetikleyici: Kasis");
-    } else if (evType === "fren") {
-      state.suspension = "ABS / Sert Fren";
-      state.speed = Math.max(10, state.speed - 25);
-      speakText(pick(
-        ["Hop yavaş! Kemerler sağlam mı, öndekine dikkat yeğen.", "Sert fren geldi, kalpler yerinden oynadı!"],
-        ["Sert fren algılandı, takip mesafesine dikkat edelim."]
-      ), "Tetikleyici: Sert Fren");
-    } else if (evType === "trafik") {
-      state.suspension = "Dur-Kalk Trafik";
-      state.speed = 18;
-      speakText(pick(
-        ["Trafik kilitlendi, sabır taşı lazım yeğen. Aç bir şömine ya da muhabbet edelim.", "Yine yoğun trafik! Ayağın debriyajda/frende dikkatli ol."],
-        ["Yoğun trafik başladı, sakin ve dikkatli ilerleyelim."]
-      ), "Tetikleyici: Yoğun Trafik");
-    }
-
-    renderTelemetry();
-    if (broadcast) broadcastState();
+  // Radyo & Medya Fonksiyonları
+  function playRadio(name, url) {
+    silentBabyMode = false;
+    const player = document.getElementById('radioPlayer');
+    player.src = url;
+    player.play().catch(() => {});
+    document.getElementById('nowPlaying').innerText = `Radyo: ${name} Çalıyor`;
+    speakText(`${name} açılıyor.`);
   }
 
-  // --- MİKROFON / SESLİ KOMUT (SpeechRecognition) ---
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognizer = null;
-  let isRecognizing = false;
-
-  if (SpeechRec) {
-    recognizer = new SpeechRec();
-    recognizer.lang = "tr-TR";
-    recognizer.interimResults = true;
-    recognizer.maxAlternatives = 1;
-
-    recognizer.onstart = () => {
-      isRecognizing = true;
-      els.micStatusBadge.textContent = "Dinliyor...";
-      els.pttBtn.classList.add("active");
-      els.cockpitMicBtn.classList.add("active");
-    };
-
-    recognizer.onresult = (event) => {
-      let interim = "";
-      let finalText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const res = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalText += res;
-        } else {
-          interim += res;
-        }
-      }
-      if (interim) {
-        els.transcriptLine.textContent = `Duyuluyor: "${interim}"`;
-      }
-      if (finalText.trim()) {
-        handleUserInput(finalText.trim(), "Mikrofon");
-      }
-    };
-
-    recognizer.onerror = (e) => {
-      els.micStatusBadge.textContent = "Mikrofon Uyarısı";
-      els.transcriptLine.textContent = `Mikrofon durumu: ${e.error || "izin/destek gerekli"} — alttan yazabilirsin.`;
-    };
-
-    recognizer.onend = () => {
-      isRecognizing = false;
-      els.pttBtn.classList.remove("active");
-      els.cockpitMicBtn.classList.remove("active");
-      if (state.autoListen) {
-        els.micStatusBadge.textContent = "Sürekli Dinleme";
-        try { recognizer.start(); } catch (_) {}
-      } else {
-        els.micStatusBadge.textContent = "Hazır";
-      }
-    };
-  } else {
-    els.micStatusBadge.textContent = "Yazılı Mod";
-    els.transcriptLine.textContent = "Tarayıcı SpeechRecognition desteklemiyor; komut kutusunu veya hazır düğmeleri kullanabilirsin.";
+  function stopRadio() {
+    const player = document.getElementById('radioPlayer');
+    player.pause();
+    document.getElementById('nowPlaying').innerText = "Radyo: Durduruldu";
   }
 
-  function startMicOnce() {
-    ensureAudioContext();
-    if (!recognizer) {
-      els.chatInput.focus();
-      speakText("Mikrofon bu ortamda kapalı, komut kutusundan yazabilirsin.", "Yazılı Komut");
-      return;
+  function mediaCmd(cmd) {
+    if (window.AndroidKabin) window.AndroidKabin.mediaControl(cmd);
+  }
+
+  function openBT() {
+    speakText("Bluetooth bağlantı ayarlarını açıyorum.");
+    if (window.AndroidKabin) window.AndroidKabin.openBluetoothSettings();
+  }
+
+  function openHotspot() {
+    speakText("İnternet paylaşımı ayarlarını açıyorum.");
+    if (window.AndroidKabin) window.AndroidKabin.openHotspotSettings();
+  }
+
+  // Uzun Yol Modu
+  function toggleLongTrip() {
+    longTripActive = !longTripActive;
+    document.body.classList.toggle('long-trip', longTripActive);
+    document.getElementById('btnLongTrip').classList.toggle('active', longTripActive);
+    const timerEl = document.getElementById('tripTimer');
+    if (longTripActive) {
+      timerEl.style.display = 'block';
+      speakText("Uzun yol modu aktif. Ekranı gece sürüşüne ayarladım, 2 saatte bir mola hatırlatacağım.");
+      tripInterval = setInterval(() => {
+        speakText("İki saattir direksiyon başındasın, kısa bir kahve molası verme vakti.");
+      }, 7200000);
+    } else {
+      timerEl.style.display = 'none';
+      clearInterval(tripInterval);
+      speakText("Uzun yol modu kapatıldı.");
     }
-    if (isRecognizing) {
-      try { recognizer.stop(); } catch (_) {}
-      return;
-    }
+  }
+
+  // Eğlence Modu Bilgi Yarışması
+  const triviaList = [
+    { q: "Türkiye'nin en uzun karayolu tüneli hangisidir?", a: "Ovit Tüneli (14.3 km)" },
+    { q: "İstanbul Boğazı'ndaki ilk asma köprünün adı nedir?", a: "15 Temmuz Şehitler Köprüsü (1973)" },
+    { q: "Arabalarda ABS sisteminin açılımı nedir?", a: "Anti-lock Braking System (Kilitlenme Karşıtı Fren Sistemi)" }
+  ];
+  function askTrivia() {
+    const item = triviaList[Math.floor(Math.random() * triviaList.length)];
+    document.getElementById('funBox').innerHTML = `<b>Soru:</b> ${item.q}<br><span style="color:#38bdf8">Cevap: ${item.a}</span>`;
+    speakText(`${item.q} ... Cevap: ${item.a}`);
+  }
+  function openFunModal() { askTrivia(); }
+
+  // Hava Durumu (Open-Meteo İstanbul)
+  async function fetchWeather() {
     try {
-      recognizer.start();
-    } catch (_) {}
-  }
-
-  // --- GÖRSEL SAHNE ÇİZİMİ (CANVAS) ---
-  const ctx2d = els.sceneCanvas.getContext("2d");
-  const rainDrops = Array.from({ length: 70 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    len: 12 + Math.random() * 18,
-    spd: 0.008 + Math.random() * 0.012
-  }));
-  const stars = Array.from({ length: 65 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    r: 0.8 + Math.random() * 2.1,
-    twinkle: Math.random() * Math.PI * 2
-  }));
-
-  function resizeCanvas() {
-    const rect = els.sceneCanvas.parentElement.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    els.sceneCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    els.sceneCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
-
-  function drawScene(t) {
-    const w = els.sceneCanvas.clientWidth || 600;
-    const h = els.sceneCanvas.clientHeight || 360;
-    ctx2d.clearRect(0, 0, w, h);
-
-    if (state.scene === "fireplace") {
-      const grad = ctx2d.createRadialGradient(w * 0.5, h * 0.72, 20, w * 0.5, h * 0.65, Math.max(w, h) * 0.65);
-      grad.addColorStop(0, state.fireGlow);
-      grad.addColorStop(0.55, "rgba(25, 14, 10, 0.78)");
-      grad.addColorStop(1, "rgba(7, 10, 16, 0.96)");
-      ctx2d.fillStyle = grad;
-      ctx2d.fillRect(0, 0, w, h);
-
-      // Alev dilleri
-      const flames = 6;
-      for (let i = 0; i < flames; i++) {
-        const offset = (i - (flames - 1) / 2) * 24;
-        const flicker = Math.sin(t * 0.008 + i * 1.4) * 14;
-        const fh = 55 + (i % 2 === 0 ? 22 : 8) + flicker;
-        const fx = w * 0.5 + offset;
-        const fy = h * 0.84;
-
-        const fg = ctx2d.createLinearGradient(fx, fy, fx, fy - fh);
-        fg.addColorStop(0, state.fireColor);
-        fg.addColorStop(0.65, "#ffd166");
-        fg.addColorStop(1, "rgba(255,255,255,0)");
-
-        ctx2d.fillStyle = fg;
-        ctx2d.beginPath();
-        ctx2d.moveTo(fx - 16, fy);
-        ctx2d.quadraticCurveTo(fx - 18, fy - fh * 0.6, fx + flicker * 0.25, fy - fh);
-        ctx2d.quadraticCurveTo(fx + 18, fy - fh * 0.6, fx + 16, fy);
-        ctx2d.closePath();
-        ctx2d.fill();
-      }
-    } else if (state.scene === "rain") {
-      const grad = ctx2d.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#0b1628");
-      grad.addColorStop(1, "#12263a");
-      ctx2d.fillStyle = grad;
-      ctx2d.fillRect(0, 0, w, h);
-
-      ctx2d.strokeStyle = "rgba(147, 197, 253, 0.42)";
-      ctx2d.lineWidth = 1.4;
-      ctx2d.beginPath();
-      for (const d of rainDrops) {
-        d.y += d.spd;
-        d.x -= d.spd * 0.22;
-        if (d.y > 1.05) {
-          d.y = -0.05;
-          d.x = Math.random() * 1.1;
-        }
-        const px = d.x * w;
-        const py = d.y * h;
-        ctx2d.moveTo(px, py);
-        ctx2d.lineTo(px - d.len * 0.22, py + d.len);
-      }
-      ctx2d.stroke();
-    } else if (state.scene === "space") {
-      const grad = ctx2d.createRadialGradient(w * 0.3, h * 0.25, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
-      grad.addColorStop(0, "#1c1438");
-      grad.addColorStop(0.55, "#0b1024");
-      grad.addColorStop(1, "#05070f");
-      ctx2d.fillStyle = grad;
-      ctx2d.fillRect(0, 0, w, h);
-
-      for (const s of stars) {
-        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 0.002 + s.twinkle));
-        ctx2d.fillStyle = `rgba(240, 249, 255, ${alpha.toFixed(2)})`;
-        ctx2d.beginPath();
-        ctx2d.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
-        ctx2d.fill();
-      }
-    }
-
-    requestAnimationFrame(drawScene);
-  }
-  requestAnimationFrame(drawScene);
-
-  // --- UI RENDER ---
-  function setView(v) {
-    state.view = v;
-    els.appShell.setAttribute("data-view", v);
-    els.viewBothBtn.classList.toggle("active", v === "both");
-    els.viewCockpitBtn.classList.toggle("active", v === "cockpit");
-    els.viewRemoteBtn.classList.toggle("active", v === "remote");
-    setTimeout(resizeCanvas, 50);
-  }
-
-  function setMode(m, broadcast = true) {
-    state.mode = m;
-    renderMode();
-    if (broadcast) broadcastState();
-  }
-
-  function setScene(sc, broadcast = true) {
-    state.scene = sc;
-    renderSceneButtons();
-    if (broadcast) broadcastState();
-  }
-
-  function renderMode() {
-    els.harbiModeBtn.classList.toggle("active", state.mode === "harbi");
-    els.aileModeBtn.classList.toggle("active", state.mode === "aile");
-    if (state.mode === "harbi") {
-      els.modeChip.textContent = "🔥 Harbi Mod";
-      els.modeChip.className = "hud-chip mode-harbi";
-    } else {
-      els.modeChip.textContent = "👨‍👩‍👧 Aile Modu";
-      els.modeChip.className = "hud-chip mode-aile";
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.04&longitude=29.00&current_weather=true');
+      const data = await res.json();
+      const temp = Math.round(data.current_weather.temperature);
+      const code = data.current_weather.weathercode;
+      const desc = code > 50 ? "Yağışlı / Islak Zemin" : code > 2 ? "Parçalı Bulutlu" : "Açık ve Güneşli";
+      document.getElementById('weatherTemp').innerText = `${temp}°`;
+      document.getElementById('weatherDesc').innerText = desc;
+      currentWeatherText = `İstanbul'da hava şu an ${temp} derece ve ${desc.toLowerCase()}.`;
+    } catch (e) {
+      document.getElementById('weatherDesc').innerText = "Çevrimdışı";
     }
   }
 
-  function renderCharacter() {
-    const ch = CHARACTERS[state.character] || CHARACTERS.dayi;
-    els.characterAvatar.textContent = ch.avatar;
-    els.characterNameLabel.textContent = ch.name;
-    document.querySelectorAll(".char-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.char === state.character);
-    });
-  }
-
-  function renderSceneButtons() {
-    document.querySelectorAll(".scene-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.scene === state.scene);
-    });
-    const labels = { fireplace: "🔥 Şömine", rain: "🌧️ Yağmur", space: "🌌 Uzay" };
-    els.sceneChip.textContent = labels[state.scene] || "🔥 Şömine";
-  }
-
-  function renderSleepButtons() {
-    document.querySelectorAll(".sleep-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.sleep === state.sleepSound);
-    });
-  }
-
-  function updateSleepChip() {
-    const map = { white: "Beyaz", pink: "Pembe", womb: "Anne Karnı" };
-    els.sleepChip.textContent = state.sleepSound
-      ? `🌙 Uyku Sesi: ${map[state.sleepSound]} (${Math.round(state.sleepVolume * 100)}%)`
-      : "🌙 Uyku Sesi: Kapalı";
-  }
-
-  function renderTelemetry() {
-    els.speedChip.textContent = `⚡ Hız: ${state.speed} km/s`;
-    els.suspChip.textContent = `🛠️ Süspansiyon: ${state.suspension}`;
-  }
-
-  function renderDialogue() {
-    els.dialogueText.textContent = state.lastText;
-    els.dialogueSub.textContent = state.lastSub;
-  }
-
-  function renderAll(broadcast = true) {
-    renderCharacter();
-    renderMode();
-    renderSceneButtons();
-    renderSleepButtons();
-    updateSleepChip();
-    renderTelemetry();
-    renderDialogue();
-    els.roomCodeInput.value = state.room;
-    document.querySelectorAll(".color-swatch").forEach(sw => {
-      sw.classList.toggle("active", sw.dataset.color === state.fireColor);
-    });
-    if (broadcast) broadcastState();
-  }
-
-  // --- OLAY DİNLEYİCİLERİ ---
-  els.viewBothBtn.addEventListener("click", () => setView("both"));
-  els.viewCockpitBtn.addEventListener("click", () => setView("cockpit"));
-  els.viewRemoteBtn.addEventListener("click", () => setView("remote"));
-
-  els.roomCodeInput.addEventListener("input", () => {
-    const clean = els.roomCodeInput.value.replace(/[^0-9A-Za-z]/g, "").slice(0, 4);
-    els.roomCodeInput.value = clean;
-    if (clean.length === 4) {
-      state.room = clean;
-      bindSyncChannel(clean);
-      broadcastState();
+  // Sesli Dinleme (SpeechRecognition)
+  function startListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      speakText("Bu cihazda sesli dinleme desteklenmiyor, butonları kullanabilirsin.");
+      return;
     }
-  });
-
-  els.fullscreenBtn.addEventListener("click", () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-    }
-  });
-
-  els.pttBtn.addEventListener("click", startMicOnce);
-  els.cockpitMicBtn.addEventListener("click", startMicOnce);
-
-  els.autoListenBtn.addEventListener("click", () => {
-    state.autoListen = !state.autoListen;
-    els.autoListenBtn.classList.toggle("active", state.autoListen);
-    els.autoListenBtn.textContent = state.autoListen ? "🔄 Sürekli Dinle: Açık" : "🔄 Sürekli Dinle: Kapalı";
-    if (state.autoListen && recognizer && !isRecognizing) {
-      try { recognizer.start(); } catch (_) {}
-    } else if (!state.autoListen && recognizer && isRecognizing) {
-      try { recognizer.stop(); } catch (_) {}
-    }
-  });
-
-  els.chatForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = els.chatInput.value.trim();
-    if (!val) return;
-    els.chatInput.value = "";
-    handleUserInput(val, "Yazılı");
-  });
-
-  document.querySelectorAll(".chip-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      handleUserInput(btn.dataset.say, "Hızlı Komut");
-    });
-  });
-
-  document.querySelectorAll(".char-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.character = btn.dataset.char;
-      renderCharacter();
-      broadcastState();
-      const ch = CHARACTERS[state.character];
-      speakText(state.mode === "harbi" ? ch.greetingHarbi : ch.greetingAile, `Karakter: ${ch.name}`);
-    });
-  });
-
-  els.harbiModeBtn.addEventListener("click", () => {
-    setMode("harbi");
-    speakText("Harbi moda geçtik yeğen, muhabbet açıldı!", "Üslup: Harbi Mod");
-  });
-
-  els.aileModeBtn.addEventListener("click", () => {
-    setMode("aile");
-    speakText("Aile moduna geçtim, daha sakin ve özenli ilerleyelim.", "Üslup: Aile Modu");
-  });
-
-  document.querySelectorAll(".road-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      triggerRoadEvent(btn.dataset.event);
-    });
-  });
-
-  document.querySelectorAll(".scene-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      setScene(btn.dataset.scene);
-      const map = { fireplace: "Şömine", rain: "Yağmur", space: "Uzay" };
-      speakText(`${map[state.scene]} sahnesine geçtik.`, `Sahne: ${map[state.scene]}`);
-    });
-  });
-
-  document.querySelectorAll(".color-swatch").forEach(sw => {
-    sw.addEventListener("click", () => {
-      state.fireColor = sw.dataset.color;
-      state.fireGlow = sw.dataset.glow;
-      document.querySelectorAll(".color-swatch").forEach(s => s.classList.remove("active"));
-      sw.classList.add("active");
-      broadcastState();
-    });
-  });
-
-  document.querySelectorAll(".sleep-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      startSleepSound(btn.dataset.sleep);
-    });
-  });
-
-  els.stopSleepBtn.addEventListener("click", () => stopSleepSound(true));
-
-  els.sleepVolSlider.addEventListener("input", () => {
-    const pct = Number(els.sleepVolSlider.value);
-    state.sleepVolume = pct / 100;
-    els.sleepVolVal.textContent = `${pct}%`;
-    if (sleepGain && audioCtx) {
-      sleepGain.gain.setTargetAtTime(state.sleepVolume * 0.35, audioCtx.currentTime, 0.05);
-    }
-    updateSleepChip();
-    broadcastState();
-  });
-
-  els.voiceSelect.addEventListener("change", () => {
-    state.voiceURI = els.voiceSelect.value;
-  });
-
-  els.rateSlider.addEventListener("input", () => {
-    state.rate = Number(els.rateSlider.value);
-    els.rateVal.textContent = `${state.rate.toFixed(2)}x`;
-  });
-
-  els.testVoiceBtn.addEventListener("click", () => {
-    speakText("Ses kontrolü tamam yeğen, Türkçe ses net ve hazır!", "Ses Testi");
-  });
-
-  // Saat güncellemesi
-  function updateClock() {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, "0");
-    const mm = String(now.getMinutes()).padStart(2, "0");
-    els.clockChip.textContent = `🕒 ${hh}:${mm}`;
+    const rec = new SR();
+    rec.lang = 'tr-TR';
+    rec.onresult = (e) => handleInput(e.results[0][0].transcript);
+    rec.start();
   }
-  updateClock();
-  setInterval(updateClock, 15000);
-
-  renderAll(false);
-})();
 </script>
 </body>
 </html>
